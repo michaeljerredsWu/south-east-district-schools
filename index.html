@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>South East District schools</title>
+<meta name="claude:search" content="Interactive map of the schools and division offices in the ATA South East District in southern Alberta. People search by school or town, filter by division and type, and open a pin for its mailing address, phone and notes. A full-screen map with coloured pins beside a searchable list; also a school locator or school directory map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--panel:light-dark(#fff,#161b1d);--ink:light-dark(#15202b,#e9eef0);--dim:light-dark(#54616c,#a3b0b6);--rule:light-dark(#d9dfe2,#2d363a);--soft:light-dark(#eff3f4,#20282b);--act:light-dark(#0b5cad,#7fbdf5);
+--land:light-dark(#f1f2ec,#1c2224);--water:light-dark(#a9d0e4,#2b4d60);--major:light-dark(#c98f3c,#8c6a37);--minor:light-dark(#c3c5bd,#465055);--street:light-dark(#d3d5cd,#3b4549);--halo:light-dark(#f1f2ec,#1c2224)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.45 Overpass,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(300px,370px) minmax(0,1fr);overflow:hidden}
+aside{display:flex;flex-direction:column;height:100%;min-height:0;border-right:1px solid var(--rule)}
+header{padding:16px 16px 12px;border-bottom:1px solid var(--rule)}
+h1{font-size:25px;line-height:1.1;font-weight:800;margin:0 0 12px}
+button,input,select{font:inherit;color:inherit}
+input,select{width:100%;height:44px;padding:0 12px;border:1px solid var(--dim);border-radius:6px;background:var(--panel)}
+:focus-visible{outline:3px solid var(--act);outline-offset:1px}
+.divs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.divs button{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);font-size:14px;line-height:1.15;text-align:left;cursor:pointer}
+.divs button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.divs b{margin-left:auto;font-weight:600;color:var(--dim)}
+.dot{flex:none;width:13px;height:13px;border-radius:50%;background:var(--c)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 16px;border-bottom:1px solid var(--rule);font-size:14px;color:var(--dim)}
+.txt{border:0;background:none;color:var(--act);min-height:44px;padding:0 4px;cursor:pointer;font-weight:600;font-size:14px}
+#list{overflow-y:auto;flex:1;min-height:0;margin:0;padding:0 0 20px}
+#list h2{position:sticky;top:0;margin:0;padding:7px 16px 5px;font-size:14px;font-weight:600;background:var(--soft);z-index:1}
+#list button{display:grid;grid-template-columns:16px 1fr;gap:1px 9px;align-items:center;width:100%;padding:9px 16px;border:0;border-bottom:1px solid var(--rule);background:none;text-align:left;cursor:pointer}
+#list button:hover{background:var(--soft)}
+#list small{grid-column:2;color:var(--dim);font-size:13.5px}
+#list p{padding:16px;margin:0;color:var(--dim)}
+.sq{border-radius:2px;outline:2px solid var(--ink);outline-offset:1px;width:10px;height:10px;margin-left:2px}
+.ring{background:none;border:3.5px solid var(--c)}
+main{position:relative;height:100%;min-height:0}
+#map{position:absolute;inset:0;background:var(--land);font:inherit;z-index:0}
+.leaflet-container a{color:var(--act)}
+.leaflet-control-attribution{background:var(--panel)!important;color:var(--dim)!important;font-size:12px}
+.leaflet-bar{border:1px solid var(--dim)!important;box-shadow:none!important}
+.leaflet-bar a,.home{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--rule)!important;width:40px!important;height:40px!important;line-height:40px!important}
+.pl,.st,.sh{white-space:nowrap;pointer-events:none;color:var(--dim);text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 3px var(--halo),0 0 2px var(--halo)}
+.pl span,.st span,.sh span{position:absolute;transform:translate(-50%,-50%)}
+.pl span{font-size:13px;transform:translate(-50%,16px)}.pl.k0 span{font-size:17px;font-weight:800;color:var(--ink)}.pl.k1 span{font-size:14.5px;font-weight:600;color:var(--ink)}
+.st span{font-size:12px}
+.sh span{font-size:12px;font-weight:600;line-height:1;padding:4px 5px 2px;border:1px solid var(--major);border-radius:4px;background:var(--panel);color:var(--ink);text-shadow:none}
+.pin{display:block;width:20px;height:20px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 1px 4px #0009}
+.pin.colony{background:#fff;border:5.5px solid var(--c);outline:1.5px solid #fff}
+.pin.office{border-radius:4px;width:28px;height:28px;border:2.5px solid #fff;outline:2px solid #15202b;display:grid;place-items:center}
+.pin.office svg{width:18px;fill:#fff}
+.on .pin{outline:4px solid var(--ink);outline-offset:1px}
+.cl{position:relative;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;box-shadow:0 1px 5px #0008}
+.cl i{width:calc(100% - 13px);height:calc(100% - 13px);border-radius:50%;background:var(--panel);color:var(--ink);display:grid;place-items:center;font:800 15px/1 Overpass,system-ui,sans-serif;padding-top:3px}
+.cl u{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:3px;background:#15202b;border:1.5px solid #fff;display:grid;place-items:center}
+.cl u svg{width:12px;fill:#fff}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+.leaflet-popup-content{margin:16px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.leaflet-popup-content h3{margin:0 24px 2px 0;font-size:19px;line-height:1.15}
+.leaflet-popup-content p{margin:0 0 9px}
+.leaflet-container a.leaflet-popup-close-button{width:40px;height:40px;line-height:40px;font-size:24px;color:var(--dim)}
+.leaflet-popup-content .k{color:var(--dim);font-size:14px}
+.addr{white-space:pre-line;font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+.acts a,.acts button{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:15px;padding:0}
+@media(max-width:860px){body{grid-template-columns:300px minmax(0,1fr)}.divs button{font-size:13.5px;padding:4px 6px}}
+@media(max-width:640px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:52% 48%}main{grid-row:1}aside{border:0;border-top:1px solid var(--rule);overflow-y:auto;display:block}#list{overflow:visible}h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<aside>
+<header>
+<h1>South East District schools</h1>
+<input id="q" type="search" placeholder="School, town or postal code" aria-label="Search schools" autocomplete="off">
+<div class="divs" id="divs" role="group" aria-label="Filter by division"></div>
+<div class="row">
+<select id="ty" aria-label="Type"></select>
+<select id="ck" aria-label="Address check"></select>
+</div>
+</header>
+<div class="bar"><span id="n" role="status"></span><span><button class="txt" id="copy">Copy addresses</button> <button class="txt" id="reset">Clear</button></span></div>
+<div id="list"><p>Loading the map…</p></div>
+</aside>
+<main><div id="map" role="application" aria-label="Map of schools"></div></main>
+<script src="schools.js"></script>
+<script src="basemap.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), S=window.SCHOOLS, B=window.BASE;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL={'Medicine Hat Public':'#2467c4','Medicine Hat Catholic':'#c22f7c','Prairie Rose':'#dd5a1f','Grasslands':'#16805a','Golden Hills':'#a87800','Prairie Land':'#6a4bb8'};
+const ICON='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 1 6v2h18V6zM3 9h2.6v6H3zm5.700 0h2.600v6H8.700zM14.400 9H17v6h-2.600zM1 16h18v3H1z"/></svg>';
+const PREC={exact:'',street:'Pin is on the right street, not the exact building.',town:'Pin is at the centre of town; the exact spot was not found.',colony:'Pin is at the colony, not the mailing address.'};
+const st={q:'',div:'',ty:'',ck:''};
+const css=v=>{const e=document.createElement('i');e.style.color='var(--'+v+')';document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+
+/* ---------- map ---------- */
+const HOME=[[49.25,-114.1],[52.15,-110]];
+const map=L.map('map',{preferCanvas:true,minZoom:6,maxZoom:18,zoomSnap:.5,maxBounds:[[47.5,-117.5],[54,-106.5]],zoomControl:false});
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors');
+L.control.zoom({position:'topright'}).addTo(map);
+const Home=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','home',d);a.href='#';a.role='button';a.title='Show the whole district';a.setAttribute('aria-label',a.title);a.innerHTML='<svg viewBox="0 0 24 24" width="20" style="vertical-align:middle;fill:currentColor"><path d="M3 3h7v2.500H5.500V10H3zm11 0h7v7h-2.500V5.500H14zM3 14h2.500v4.500H10V21H3zm15.500 0H21v7h-7v-2.500h4.500z"/></svg>';L.DomEvent.on(a,'click',e=>{L.DomEvent.stop(e);map.closePopup();map.fitBounds(HOME)});return d}});
+new Home({position:'topright'}).addTo(map);
+map.fitBounds(HOME);
+
+const dec=a=>{const o=[];let y=0,x=0;for(let i=0;i<a.length;i+=2)o.push([(y+=a[i])/1e5,(x+=a[i+1])/1e5]);return o};
+const R=L.canvas({padding:.3});
+const mk=(d,poly)=>(poly?L.polygon:L.polyline)(d,{renderer:R,interactive:false,smoothFactor:1});
+const lay={water:mk(B.water.map(p=>p.map(dec)),1),river:mk(B.river.map(dec)),minor:mk(B.minor.map(dec)),street:mk(B.street.map(dec)),major:mk(B.major.map(dec)),border:mk([[[48.999,-114.07],[48.999,-110.005],[53,-110.005]]])};
+const paint=()=>{const z=map.getZoom(),w=(a,b)=>Math.max(a,b*Math.pow(1.35,z-10));
+ lay.water.setStyle({stroke:false,fillColor:css('water'),fillOpacity:1});
+ lay.river.setStyle({color:css('water'),weight:z<8?1:2});
+ lay.major.setStyle({color:css('major'),weight:w(1.4,2.6)});
+ lay.minor.setStyle({color:css('minor'),weight:w(.7,1.4)});
+ lay.street.setStyle({color:css('street'),weight:w(1,.9)});
+ lay.border.setStyle({color:css('dim'),weight:1.5,dashArray:'7 6'})};
+for(const k of['water','river','border','minor','major'])lay[k].addTo(map);
+const labels=L.layerGroup().addTo(map);
+const lab=(y,x,c,t)=>L.marker([y,x],{interactive:false,keyboard:false,zIndexOffset:-2000,icon:L.divIcon({className:c,iconSize:[0,0],html:'<span>'+esc(t)+'</span>'})}).addTo(labels);
+const relabel=()=>{
+ const z=map.getZoom(),b=map.getBounds().pad(.05),used=[];labels.clearLayers();
+ const put=(y,x,c,t,w,h,dy)=>{if(!b.contains([y,x]))return;const p=map.latLngToContainerPoint([y,x]),r=[p.x-w/2,p.y+dy-h/2,p.x+w/2,p.y+dy+h/2];if(used.some(u=>r[0]<u[2]&&r[2]>u[0]&&r[1]<u[3]&&r[3]>u[1]))return;used.push(r);lab(y,x,c,t)};
+ const top=z<8?1:z<9.5?2:3;
+ if(z<14)for(const[n,y,x,k]of B.places)if(k<=top)put(y,x,'pl k'+k,n,n.length*(k?8:10)+10,22,26);
+ if(z>=7.5)for(const[n,y,x]of B.shields)put(y,x,'sh',n,34,26,0);
+ if(z>=14)for(const[n,y,x]of B.names)put(y,x,'st',n,n.length*7+14,20,0);
+};
+B.places.sort((a,b)=>a[3]-b[3]);
+const zoomed=()=>{const s=map.getZoom()>=12;if(s!==map.hasLayer(lay.street)){if(s){lay.street.addTo(map);lay.street.bringToBack();lay.river.bringToBack();lay.water.bringToBack()}else lay.street.remove()}paint()};
+map.on('zoomend',zoomed).on('moveend',relabel);
+const themeWatch=new MutationObserver(paint);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
+
+/* ---------- pins ---------- */
+const kind=s=>s.ty==='Division office'?'office':s.ty==='Colony'?'colony':'';
+const group=L.markerClusterGroup({maxClusterRadius:z=>z<9?46:z<13?36:26,showCoverageOnHover:false,animate:false,removeOutsideVisibleBounds:false,spiderfyDistanceMultiplier:1.6,iconCreateFunction:c=>{
+ const m=c.getAllChildMarkers(),t={};let off=0;for(const k of m){t[k.s.d]=(t[k.s.d]||0)+1;if(kind(k.s)==='office')off=1}
+ let a=0;const g=Object.keys(COL).filter(d=>t[d]).map(d=>{const f=a;a+=t[d]/m.length*100;return COL[d]+' '+f+'% '+a+'%'}).join(',');
+ const z=m.length<5?36:m.length<15?42:50;
+ return L.divIcon({className:'',iconSize:[z,z],html:'<div class="cl" style="background:conic-gradient('+g+')"><i>'+m.length+'</i>'+(off?'<u title="Includes a division office">'+ICON+'</u>':'')+'</div>'})}});
+map.addLayer(group);
+const mail=s=>[s.n,s.a,[s.t,s.t||s.pc?'AB':'',s.pc].filter(Boolean).join(' ')].filter(Boolean).join('\n');
+const pop=s=>{
+ const http=/^https?:/.test(s.u||'');
+ return '<h3>'+esc(s.n)+'</h3><p class="k">'+[s.d,s.ty,s.g&&'Grades '+s.g].filter(Boolean).map(esc).join(' · ')+'</p>'
+ +'<p class="addr">'+(s.a?esc(mail(s).split('\n').slice(1).join('\n')):'No mailing address found')+'</p>'
+ +(s.ph?'<p><a href="tel:'+esc(s.ph.replace(/[^\d+]/g,'').slice(0,11))+'">'+esc(s.ph)+'</a></p>':'')
+ +(s.l?'<p class="k">ATA local: '+esc(s.l)+'</p>':'')
+ +(s.a&&s.ck!=='Confirmed'?'<p><b>Address '+esc(s.ck[0].toLowerCase()+s.ck.slice(1))+'</b></p>':'')
+ +(s.no?'<p class="k">'+esc(s.no)+'</p>':'')+(PREC[s.p]?'<p class="k">'+PREC[s.p]+'</p>':'')
+ +'<div class="acts">'+(s.a?'<button class="txt" data-copy="'+esc(s.id)+'">Copy address</button>':'')+'<a href="https://www.google.com/maps/dir/?api=1&amp;destination='+s.y+','+s.x+'" target="_blank" rel="noopener">Directions</a>'+(http?'<a href="'+esc(s.u)+'" target="_blank" rel="noopener">Source</a>':'')+'</div>'};
+const mark={},byId={};
+for(const s of S){byId[s.id]=s;if(s.y==null)continue;const k=kind(s),z=k==='office'?28:20;
+ const m=mark[s.id]=L.marker([s.y,s.x],{title:s.n,alt:s.n,zIndexOffset:k==='office'?500:0,icon:L.divIcon({className:'',iconSize:[z,z],html:'<span class="pin '+k+'" style="--c:'+COL[s.d]+'">'+(k==='office'?ICON:'')+'</span>'})});
+ m.s=s;m.bindPopup(()=>pop(s),{maxWidth:300,minWidth:230,maxHeight:380,autoPanPadding:[16,16]})}
+
+/* ---------- filters and list ---------- */
+const fold=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.'’]/g,'');
+for(const s of S)s.f=fold([s.n,s.t,s.a,s.pc,(s.pc||'').replace(' ',''),s.d,s.l,s.ph].join(' '));
+const hit=(s,skip)=>(skip||!st.div||s.d===st.div)&&(!st.ty||s.ty===st.ty)&&(!st.ck||s.ck===st.ck)&&fold(st.q).split(/\s+/).every(w=>s.f.includes(w));
+const opts=(id,all,k)=>{$(id).innerHTML='<option value="">'+all+'</option>'+[...new Set(S.map(s=>s[k]))].map(v=>'<option>'+esc(v)+'</option>').join('')};
+opts('ty','All types','ty');opts('ck','Any status','ck');
+let shown=[];
+const render=fit=>{
+ shown=S.filter(s=>hit(s));
+ $('divs').innerHTML=Object.keys(COL).map(d=>'<button data-d="'+d+'" aria-pressed="'+(st.div===d)+'"><span class="dot" style="--c:'+COL[d]+'"></span>'+d+'<b>'+S.filter(s=>s.d===d&&s.ty!=='Division office'&&hit(s,1)).length+'</b></button>').join('');
+ const off=shown.filter(s=>kind(s)==='office'),sc=shown.filter(s=>kind(s)!=='office').sort((a,b)=>(!a.t-!b.t)||(a.t||'').localeCompare(b.t||'')||a.n.localeCompare(b.n));
+ $('n').textContent=sc.length+(sc.length===1?' school':' schools')+(off.length?', '+off.length+(off.length===1?' office':' offices'):'');
+ const item=s=>{const k=kind(s);return '<button data-id="'+esc(s.id)+'"><span class="dot '+(k==='office'?'sq':k?'ring':'')+'" style="--c:'+COL[s.d]+'"></span><span>'+esc(s.n)+'</span><small>'+esc(s.a||'No mailing address found')+(s.y==null?' · location unknown, not on the map. '+esc(s.no):'')+'</small></button>'};
+ let h=off.length?'<h2>Division offices</h2>'+off.map(item).join(''):'',t;
+ for(const s of sc){if(s.t!==t||t===undefined){if(t===undefined||s.t!==t)h+='<h2>'+esc(s.t||'No mailing town')+'</h2>';t=s.t}h+=item(s)}
+ $('list').innerHTML=h||'<p>Nothing matches. Try a shorter search or clear the filters.</p>';
+ group.clearLayers();const ms=shown.map(s=>mark[s.id]).filter(Boolean);group.addLayers(ms);
+ if(fit&&ms.length)map.fitBounds((st.q||st.div||st.ty||st.ck)?L.latLngBounds(ms.map(m=>m.getLatLng())).pad(.12):HOME,{maxZoom:14});
+};
+let zooming=0,next=null;
+map.on('zoomanim',()=>{zooming=1}).on('zoomend',()=>{zooming=0;if(next!==null){const id=next;next=null;setTimeout(()=>go(id))}});
+const go=id=>{const m=mark[id];if(!m)return;if(zooming){next=id;return}if(innerWidth<=640)document.querySelector('aside').scrollTop=0;
+ map.closePopup();
+ /* zoom in until the pin stands apart from its neighbours; pins at one address fan out */
+ let z=byId[id].p==='colony'?11:14.5;
+ map.setView(m.getLatLng(),z,{animate:false});
+ while(group.getVisibleParent(m)!==m&&z<18)map.setView(m.getLatLng(),z=Math.min(18,Math.floor(z)+1),{animate:false});
+ const p=group.getVisibleParent(m);if(p&&p!==m)p.spiderfy();
+ m.openPopup()};
+let tm;
+$('q').addEventListener('input',e=>{st.q=e.target.value.trim();clearTimeout(tm);tm=setTimeout(()=>render(1),200)});
+$('ty').addEventListener('change',e=>{st.ty=e.target.value;render(1)});
+$('ck').addEventListener('change',e=>{st.ck=e.target.value;render(1)});
+$('divs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.d;st.div=st.div===d?'':d;render(1);document.querySelector('[data-d="'+d+'"]').focus()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.id)});
+$('reset').addEventListener('click',()=>{Object.assign(st,{q:'',div:'',ty:'',ck:''});$('q').value=$('ty').value=$('ck').value='';map.closePopup();render(1)});
+const copy=(b,t)=>{const o=b.textContent,d=m=>{b.textContent=m;setTimeout(()=>b.textContent=o,1600)};try{navigator.clipboard.writeText(t).then(()=>d('Copied'),()=>d('Copy blocked'))}catch{d('Copy blocked')}};
+$('copy').addEventListener('click',e=>copy(e.target,[['Name','Mailing address','Town','Prov','Postal code','Address check'],...shown.filter(s=>s.a).map(s=>[s.n,s.a,s.t,'AB',s.pc,s.ck])].map(r=>r.join('\t')).join('\n')));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copy(b,mail(byId[b.dataset.copy]))});
+map.on('popupopen',e=>{const el=e.popup._source?._icon;if(el)el.classList.add('on')}).on('popupclose',e=>{const el=e.popup._source?._icon;if(el)el.classList.remove('on')});
+
+/* ---------- start, and keep the view when a new version loads ---------- */
+const start=d=>{d=d||{};if(d.f){Object.assign(st,d.f);$('q').value=st.q;$('ty').value=st.ty;$('ck').value=st.ck}render(0);if(d.c)map.setView(d.c,d.z);zoomed();relabel()};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({f:{q:st.q,div:st.div,ty:st.ty,ck:st.ck},c:[map.getCenter().lat,map.getCenter().lng],z:map.getZoom()}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+const fitPops=()=>{map.invalidateSize();const h=Math.max(150,Math.min(380,map.getSize().y-150));for(const i in mark)mark[i].getPopup().options.maxHeight=h};fitPops();
+const sized=new ResizeObserver(fitPops);sized.observe($('map'));
+}
+</script>
+</body>
+</html>
